@@ -36,7 +36,7 @@ public class MCEFDownloaderMenu extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+        graphics.fill(0, 0, width, height, 0xFF000000);
         int cx = width / 2;
         int cy = height / 2;
 
