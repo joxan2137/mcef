@@ -1,16 +1,19 @@
 plugins {
-    id 'fabric-loom'
-    id 'com.matthewprenger.cursegradle' version "${cursegradle_version}"
-    id 'com.github.johnrengelman.shadow' version "${shadow_version}"
+    id 'net.fabricmc.fabric-loom-remap'
     id 'maven-publish'
 }
 
-sourceCompatibility = JavaLanguageVersion.of(java_version as int)
-targetCompatibility = JavaLanguageVersion.of(java_version as int)
+java {
+    sourceCompatibility = JavaVersion.toVersion(java_version as int)
+    targetCompatibility = JavaVersion.toVersion(java_version as int)
+    withSourcesJar()
+}
 
 var mod_version = mcef_version
 
-archivesBaseName = archives_base_name
+base {
+    archivesName = archives_base_name
+}
 version = mod_version
 group = maven_group
 
@@ -70,19 +73,13 @@ dependencies {
     implementation project(path: ':common', configuration: 'namedElements')
 }
 
-loom {
-    mixin {
-        defaultRefmapName = "mcef.refmap.json"
-    }
-}
-
 tasks.register('generateJava', Copy) {
     from project(':common').file('src/template/java')
-    into "${buildDir}/generated/java"
+    into layout.buildDirectory.dir('generated/java')
     expand 'compatibility_version': mod_compatibility_version
 }
 sourceSets.main.java {
-    srcDir "${buildDir}/generated/java"
+    srcDir layout.buildDirectory.dir('generated/java')
 }
 compileJava.dependsOn generateJava
 generateJava.dependsOn('sourcesJar')
@@ -104,15 +101,8 @@ processResources {
 tasks.withType(JavaCompile).configureEach {
     source(project(':common').sourceSets.main.allSource)
     source(project(':common').sourceSets.jcef.allSource)
-}
-
-tasks.withType(JavaCompile).configureEach {
     it.options.encoding = 'UTF-8'
     it.options.release = java_version as int
-}
-
-java {
-    withSourcesJar()
 }
 
 jar {
@@ -129,36 +119,10 @@ jar {
         ])
     }
     from('LICENSE') {
-        rename { "${it}_${archivesBaseName}" }
+        rename { "${it}_${base.archivesName.get()}" }
     }
-}
-
-curseforge {
-    apiKey = file("${rootDir}/curseforge_api_key.txt").exists() ? file("${rootDir}/curseforge_api_key.txt").text.trim() : ''
-    project {
-        id = curse_id
-        releaseType = release_type
-        addGameVersion minecraft_version
-        addGameVersion 'Fabric'
-        addGameVersion "Java ${java_version}"
-        mainArtifact(file("${buildDir}/libs/${archivesBaseName}-${version}.jar")) {
-            displayName = "[FABRIC][${minecraft_version}] ${mod_name} ${mod_version}"
-        }
-        afterEvaluate {
-            uploadTask.dependsOn(remapJar)
-        }
-    }
-    options {
-        forgeGradleIntegration = false
-    }
-}
-
-shadowJar {
-    configurations = [project.configurations.shadow]
-    archiveClassifier = 'shadow-dev'
 }
 
 remapJar {
-    dependsOn shadowJar
-    inputFile = shadowJar.archiveFile.get()
+    inputFile = jar.archiveFile.get()
 }

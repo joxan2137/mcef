@@ -1,11 +1,13 @@
 plugins {
-    id 'fabric-loom'
+    id 'net.fabricmc.fabric-loom-remap'
     id 'maven-publish'
     id 'idea'
 }
 
-sourceCompatibility = JavaLanguageVersion.of(java_version as int)
-targetCompatibility = JavaLanguageVersion.of(java_version as int)
+java {
+    sourceCompatibility = JavaVersion.toVersion(java_version as int)
+    targetCompatibility = JavaVersion.toVersion(java_version as int)
+}
 
 repositories {
     mavenCentral()
@@ -47,10 +49,7 @@ publishing {
 
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
-    mappings loom.layered() {
-        officialMojangMappings()
-        parchment("org.parchmentmc.data:parchment-1.21:2024.07.28@zip")
-    }
+    mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
 }
 

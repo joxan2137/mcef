@@ -32,7 +32,7 @@ public class MCEFExampleMod {
 
     public static final KeyMapping KEY_MAPPING = new KeyMapping(
             "Open Browser", InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_F10, "key.categories.misc"
+            GLFW.GLFW_KEY_F10, KeyMapping.Category.MISC
     );
 
     public MCEFExampleMod() {

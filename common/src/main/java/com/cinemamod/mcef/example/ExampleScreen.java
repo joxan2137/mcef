@@ -22,17 +22,11 @@ package com.cinemamod.mcef.example;
 
 import com.cinemamod.mcef.MCEF;
 import com.cinemamod.mcef.MCEFBrowser;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.CoreShaders;
 import net.minecraft.network.chat.Component;
+
+import static org.lwjgl.opengl.GL11.*;
 
 public class ExampleScreen extends Screen {
     private static final int BROWSER_DRAW_OFFSET = 20;
@@ -77,8 +71,8 @@ public class ExampleScreen extends Screen {
     }
 
     @Override
-    public void resize(Minecraft minecraft, int i, int j) {
-        super.resize(minecraft, i, j);
+    public void resize(int i, int j) {
+        super.resize(i, j);
         resizeBrowser();
     }
 
@@ -91,70 +85,28 @@ public class ExampleScreen extends Screen {
     @Override
     public void render(GuiGraphics guiGraphics, int i, int j, float f) {
         super.render(guiGraphics, i, j, f);
-        RenderSystem.disableDepthTest();
-        RenderSystem.setShader(CoreShaders.POSITION_TEX_COLOR);
-        RenderSystem.setShaderTexture(0, browser.getRenderer().getTextureID());
-        Tesselator t = Tesselator.getInstance();
-        BufferBuilder buffer = t.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        buffer.addVertex(BROWSER_DRAW_OFFSET, height - BROWSER_DRAW_OFFSET, 0).setUv(0.0f, 1.0f).setColor(255, 255, 255, 255);
-        buffer.addVertex(width - BROWSER_DRAW_OFFSET, height - BROWSER_DRAW_OFFSET, 0).setUv(1.0f, 1.0f).setColor(255, 255, 255, 255);
-        buffer.addVertex(width - BROWSER_DRAW_OFFSET, BROWSER_DRAW_OFFSET, 0).setUv(1.0f, 0.0f).setColor(255, 255, 255, 255);
-        buffer.addVertex(BROWSER_DRAW_OFFSET, BROWSER_DRAW_OFFSET, 0).setUv(0.0f, 0.0f).setColor(255, 255, 255, 255);
-        BufferUploader.drawWithShader(buffer.build());
-        RenderSystem.setShaderTexture(0, 0);
-        RenderSystem.enableDepthTest();
-    }
-
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        browser.sendMousePress(mouseX(mouseX), mouseY(mouseY), button);
-        browser.setFocus(true);
-        return super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        browser.sendMouseRelease(mouseX(mouseX), mouseY(mouseY), button);
-        browser.setFocus(true);
-        return super.mouseReleased(mouseX, mouseY, button);
+        glEnable(GL_TEXTURE_2D);
+        glBindTexture(GL_TEXTURE_2D, browser.getRenderer().getTextureID());
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glColor4f(1f, 1f, 1f, 1f);
+        float x0 = BROWSER_DRAW_OFFSET;
+        float y0 = BROWSER_DRAW_OFFSET;
+        float x1 = width - BROWSER_DRAW_OFFSET;
+        float y1 = height - BROWSER_DRAW_OFFSET;
+        glBegin(GL_QUADS);
+        glTexCoord2f(0, 0); glVertex2f(x0, y0);
+        glTexCoord2f(1, 0); glVertex2f(x1, y0);
+        glTexCoord2f(1, 1); glVertex2f(x1, y1);
+        glTexCoord2f(0, 1); glVertex2f(x0, y1);
+        glEnd();
+        glDisable(GL_BLEND);
+        glBindTexture(GL_TEXTURE_2D, 0);
     }
 
     @Override
     public void mouseMoved(double mouseX, double mouseY) {
         browser.sendMouseMove(mouseX(mouseX), mouseY(mouseY));
         super.mouseMoved(mouseX, mouseY);
-    }
-
-    @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        browser.sendMouseWheel(mouseX(mouseX), mouseY(mouseY), scrollY, 0);
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
-    }
-
-    @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        browser.sendKeyPress(keyCode, scanCode, modifiers);
-        browser.setFocus(true);
-        return super.keyPressed(keyCode, scanCode, modifiers);
-    }
-
-    @Override
-    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        browser.sendKeyRelease(keyCode, scanCode, modifiers);
-        browser.setFocus(true);
-        return super.keyReleased(keyCode, scanCode, modifiers);
-    }
-
-    @Override
-    public boolean charTyped(char codePoint, int modifiers) {
-        if (codePoint == (char) 0) return false;
-        browser.sendKeyTyped(codePoint, modifiers);
-        browser.setFocus(true);
-        return super.charTyped(codePoint, modifiers);
     }
 }
